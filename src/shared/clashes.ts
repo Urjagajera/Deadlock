@@ -1,4 +1,4 @@
-import { formatIstDay, istDayKey } from "./time.ts";
+import { formatDay, dayKey, zoneLabel } from "./time.ts";
 import type { Clash, Deadline, Severity } from "./types.ts";
 
 const CLASH_KINDS = new Set(["registration", "submission", "personal"]);
@@ -47,8 +47,8 @@ function eventWindows(deadlines: Deadline[]): EventWindow[] {
       hackathonName: e.name,
       start,
       end,
-      startDay: istDayKey(start),
-      endDay: istDayKey(end),
+      startDay: dayKey(start),
+      endDay: dayKey(end),
     });
   }
   return windows;
@@ -60,7 +60,7 @@ export function findClashes(deadlines: Deadline[]): Clash[] {
   const clashes: Clash[] = [];
   const points = deadlines.filter((d) => active(d) && CLASH_KINDS.has(d.kind));
 
-  // Rules 1 and 2: same IST day (high), else within 48 hours (medium).
+  // Rules 1 and 2: same day in the shown zone (high), else within 48 hours (medium).
   // Two dates of the same hackathon are not a clash with each other.
   for (let i = 0; i < points.length; i++) {
     for (let j = i + 1; j < points.length; j++) {
@@ -69,14 +69,14 @@ export function findClashes(deadlines: Deadline[]): Clash[] {
       if (a.hackathon_id && a.hackathon_id === b.hackathon_id) continue;
       const gap = Math.abs(Date.parse(a.at_utc!) - Date.parse(b.at_utc!)) / HOUR;
       const gapHours = Math.round(gap);
-      if (istDayKey(a.at_utc!) === istDayKey(b.at_utc!)) {
+      if (dayKey(a.at_utc!) === dayKey(b.at_utc!)) {
         clashes.push({
           severity: "high",
           rule: "same_day",
           a: name(a),
           b: name(b),
           gap_hours: gapHours,
-          message: `Both due on ${formatIstDay(a.at_utc!)} (IST), ${gapHours}h apart`,
+          message: `Both due on ${formatDay(a.at_utc!)} (${zoneLabel()}), ${gapHours}h apart`,
         });
       } else if (gap <= 48) {
         clashes.push({
@@ -95,7 +95,7 @@ export function findClashes(deadlines: Deadline[]): Clash[] {
 
   // Rule 3: a deadline falls on a day inside another hackathon's event window.
   for (const d of points) {
-    const day = istDayKey(d.at_utc!);
+    const day = dayKey(d.at_utc!);
     for (const w of windows) {
       if (w.hackathonId === d.hackathon_id) continue;
       if (day >= w.startDay && day <= w.endDay) {
@@ -105,7 +105,7 @@ export function findClashes(deadlines: Deadline[]): Clash[] {
           a: name(d),
           b: w.hackathonName,
           gap_hours: null,
-          message: `Due during ${w.hackathonName} (${formatIstDay(w.start)} to ${formatIstDay(w.end)})`,
+          message: `Due during ${w.hackathonName} (${formatDay(w.start)} to ${formatDay(w.end)})`,
         });
       }
     }

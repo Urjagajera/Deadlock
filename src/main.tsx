@@ -6,6 +6,9 @@ import { BoardPage } from "./pages/BoardPage.tsx";
 import { AccountPage, AuthPage } from "./auth.tsx";
 import "@fontsource-variable/outfit";
 import "./styles.css";
+import { initDisplayZone } from "./zone.tsx";
+
+initDisplayZone();
 
 function NotFound() {
   return (

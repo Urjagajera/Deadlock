@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { formatAsWritten, formatIst, isNightIst, normalizeZone, toUtc } from "./time.ts";
+import { formatAsWritten, formatShown, isNight, normalizeZone, toUtc } from "./time.ts";
 
 describe("IST conversion (test table from the build plan)", () => {
   it("Dec 14, 11:59 PM PT -> Tue 15 Dec, 1:29 PM IST", () => {
     const at = toUtc("2026-12-14T23:59", "America/Los_Angeles")!;
     expect(at.toISOString()).toBe("2026-12-15T07:59:00.000Z");
-    expect(formatIst(at)).toBe("Tue 15 Dec, 1:29 PM");
-    expect(isNightIst(at)).toBe(false);
+    expect(formatShown(at)).toBe("Tue 15 Dec, 1:29 PM");
+    expect(isNight(at)).toBe(false);
   });
 
   it("Jan 25, 5:00 PM PT -> Tue 26 Jan, 6:30 AM IST, night badge", () => {
     const at = toUtc("2027-01-25T17:00", "PT")!;
-    expect(formatIst(at)).toBe("Tue 26 Jan, 6:30 AM");
-    expect(isNightIst(at)).toBe(true);
+    expect(formatShown(at)).toBe("Tue 26 Jan, 6:30 AM");
+    expect(isNight(at)).toBe(true);
   });
 
   it("Jan 22, 12:00 PM PT -> Sat 23 Jan, 1:30 AM IST, night badge", () => {
     const at = toUtc("2027-01-22T12:00", "America/Los_Angeles")!;
-    expect(formatIst(at)).toBe("Sat 23 Jan, 1:30 AM");
-    expect(isNightIst(at)).toBe(true);
+    expect(formatShown(at)).toBe("Sat 23 Jan, 1:30 AM");
+    expect(isNight(at)).toBe(true);
   });
 
   it("Dec 20, no time, no zone -> not converted, shown as written", () => {

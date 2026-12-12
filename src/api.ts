@@ -7,6 +7,8 @@ export class ApiError extends Error {
     public needText = false,
     public paused = false,
     public signIn = false,
+    /** Set when the link is already on the board: that hackathon's id. */
+    public duplicateOf: string | null = null,
   ) {
     super(message);
   }
@@ -29,6 +31,7 @@ async function call<T>(path: string, init: RequestInit & { boardId?: string } = 
       !!data.needText,
       !!data.paused,
       !!data.signIn,
+      typeof data.duplicateOf === "string" ? data.duplicateOf : null,
     );
   }
   return data as T;

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { countdown } from "./components.tsx";
-import { formatAsWritten, formatIst, IST, isNightIst, istDayKey } from "./shared/time.ts";
+import { formatAsWritten, formatClock, formatShown, isNight, dayKey, zoneLabel } from "./shared/time.ts";
 import type { Deadline } from "./shared/types.ts";
-import { formatInTimeZone } from "date-fns-tz";
 
 const ICON: Record<string, string> = {
   submission: "↑",
@@ -39,13 +38,13 @@ function shortDate(key: string): string {
 }
 
 function dayKeyOf(d: Deadline): string {
-  return d.at_utc ? istDayKey(d.at_utc) : d.local_datetime.slice(0, 10);
+  return d.at_utc ? dayKey(d.at_utc) : d.local_datetime.slice(0, 10);
 }
 
 const isActive = (d: Deadline) => d.hackathon_status !== "dropped" && d.hackathon_status !== "submitted";
 
 export function WeekView({ deadlines, onOpen }: { deadlines: Deadline[]; onOpen: (hackathonId: string) => void }) {
-  const todayKey = istDayKey(new Date());
+  const todayKey = dayKey(new Date());
 
   // Start on the week of the next upcoming deadline, so the view is never empty by default.
   const [weekStart, setWeekStart] = useState(() => {
@@ -60,7 +59,7 @@ export function WeekView({ deadlines, onOpen }: { deadlines: Deadline[]; onOpen:
     if (key < days[0] || key > days[6]) continue;
     byDay.set(key, [...(byDay.get(key) ?? []), d]);
   }
-  const nowLabel = formatInTimeZone(new Date(), IST, "h:mm a");
+  const nowLabel = formatClock(new Date());
   const count = days.reduce((n, k) => n + (byDay.get(k)?.length ?? 0), 0);
 
   return (
@@ -81,7 +80,7 @@ export function WeekView({ deadlines, onOpen }: { deadlines: Deadline[]; onOpen:
           </button>
         </div>
         <span className="muted small">
-          {count} item{count === 1 ? "" : "s"} · IST
+          {count} item{count === 1 ? "" : "s"} · {zoneLabel()}
         </span>
       </div>
 
@@ -127,7 +126,7 @@ export function WeekView({ deadlines, onOpen }: { deadlines: Deadline[]; onOpen:
 
 function EventCard({ d, onOpen }: { d: Deadline; onOpen: (hackathonId: string) => void }) {
   const known = d.at_utc !== null;
-  const time = known ? formatIst(d.at_utc!).split(", ")[1] : formatAsWritten(d.local_datetime).split(", ")[1];
+  const time = known ? formatShown(d.at_utc!).split(", ")[1] : formatAsWritten(d.local_datetime).split(", ")[1];
   const upcoming = known && Date.parse(d.at_utc!) > Date.now();
   return (
     <button
@@ -144,7 +143,7 @@ function EventCard({ d, onOpen }: { d: Deadline; onOpen: (hackathonId: string) =
         {time}
         {upcoming ? ` · ${countdown(d.at_utc!)}` : ""}
       </span>
-      {known && isNightIst(d.at_utc!) && <span className="badge night">Night deadline</span>}
+      {known && isNight(d.at_utc!) && <span className="badge night">Night deadline</span>}
       {!known && <span className="badge unknown">Zone unknown</span>}
     </button>
   );

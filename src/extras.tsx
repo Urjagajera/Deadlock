@@ -1,5 +1,5 @@
 import { countdown } from "./components.tsx";
-import { isNightIst } from "./shared/time.ts";
+import { isNight } from "./shared/time.ts";
 import type { Change, Deadline, Hackathon } from "./shared/types.ts";
 
 /* ---------- What changed ---------- */
@@ -41,7 +41,7 @@ export function YearCard({ hackathons, deadlines }: { hackathons: Hackathon[]; d
   const by = (s: string) => hackathons.filter((h) => h.status === s).length;
   const submitted = by("submitted");
   const active = hackathons.length - submitted - by("dropped");
-  const nights = deadlines.filter((d) => d.at_utc && isNightIst(d.at_utc)).length;
+  const nights = deadlines.filter((d) => d.at_utc && isNight(d.at_utc)).length;
   const ticks = hackathons.reduce((n, h) => n + h.checklist.filter((c) => c.done).length, 0);
   const tiles: [string, number][] = [
     ["Hackathons", hackathons.length],

@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, savedBoard } from "../api.ts";
-import { formatIst } from "../shared/time.ts";
+import { formatShown, getDisplayZone, zoneLabel } from "../shared/time.ts";
+import { findClashes } from "../shared/clashes.ts";
+import { readiness } from "../shared/readiness.ts";
+import { ZonePicker } from "../zone.tsx";
 import { ThemeToggle } from "../ThemeToggle.tsx";
 import { useMe } from "../auth.tsx";
 import { WeekView } from "../WeekView.tsx";
@@ -10,7 +13,12 @@ import { PrivacyNote } from "./Landing.tsx";
 import { ClashList, countdown, HackathonCards, HackathonPanel, PersonalForm, Timeline } from "../components.tsx";
 import type { BoardView, Deadline, Status } from "../shared/types.ts";
 
-const LOADING_LINES = ["Reading the rules…", "Finding every date…", "Converting to IST…", "Checking for clashes…"];
+const loadingLines = () => [
+  "Reading the rules…",
+  "Finding every date…",
+  `Converting to ${zoneLabel()}…`,
+  "Checking for clashes…",
+];
 
 function AddBox({
   onAdd,
@@ -94,6 +102,42 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
   const autoAdded = useRef(false);
   const [needSignIn, setNeedSignIn] = useState(false);
   const me = useMe();
+  // Changing it re-renders the board; every date reads the shown zone.
+  const [zone, setZone] = useState(getDisplayZone());
+
+  // Clashes depend on calendar days, so work them out in the shown zone.
+  const clashes = useMemo(() => (view ? findClashes(view.deadlines) : []), [view, zone]);
+
+  // The next deadline still to act on.
+  const nextUp = useMemo(
+    () =>
+      view?.deadlines.find(
+        (d) =>
+          d.at_utc &&
+          Date.parse(d.at_utc) > Date.now() &&
+          d.hackathon_status !== "dropped" &&
+          d.hackathon_status !== "submitted",
+      ),
+    [view],
+  );
+
+  // Countdown in the tab title, so it shows even in a background tab.
+  useEffect(() => {
+    if (!nextUp) {
+      document.title = "Deadlock";
+      return;
+    }
+    const tick = () => {
+      const left = countdown(nextUp.at_utc!).replace(/^in /, "");
+      document.title = Date.parse(nextUp.at_utc!) > Date.now() ? `⏰ ${left} · ${nextUp.label} · Deadlock` : "Deadlock";
+    };
+    tick();
+    const t = setInterval(tick, 30_000);
+    return () => {
+      clearInterval(t);
+      document.title = "Deadlock";
+    };
+  }, [nextUp]);
 
   useEffect(() => {
     setView(null);
@@ -112,7 +156,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
 
   useEffect(() => {
     if (!extracting) return;
-    const t = setInterval(() => setLineIdx((i) => (i + 1) % LOADING_LINES.length), 1800);
+    const t = setInterval(() => setLineIdx((i) => (i + 1) % loadingLines().length), 1800);
     return () => clearInterval(t);
   }, [extracting]);
 
@@ -143,6 +187,10 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
         const err = e as ApiError;
         setError(err.message);
         setNeedText(err.needText);
+        if (err.duplicateOf) {
+          setOpenId(err.duplicateOf);
+          return true; // clears the input; nothing new to add
+        }
         if (err.paused) setPaused(true);
         return false;
       } finally {
@@ -220,6 +268,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
           </Link>
         )
       )}
+      <ZonePicker className="side-link" onChange={setZone} />
       <ThemeToggle className="side-link" />
       <Link className="side-link" to="/">
         <span className="ico">⌂</span> <span className="txt-hide">Home</span>
@@ -255,9 +304,6 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
   }
 
   const open = view.hackathons.find((h) => h.id === openId);
-  const nextUp = view.deadlines.find(
-    (d) => d.at_utc && Date.parse(d.at_utc) > Date.now() && d.hackathon_status !== "dropped" && d.hackathon_status !== "submitted",
-  );
 
   return (
     <div className="shell">
@@ -289,7 +335,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
 
       {extracting && (
         <div className="card loading" role="status">
-          <span className="spinner" /> {LOADING_LINES[lineIdx]}
+          <span className="spinner" /> {loadingLines()[lineIdx]}
         </div>
       )}
       {error && (
@@ -302,7 +348,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
       {nextUp && (
         <section className="next-up">
           <span className="eyebrow">Next deadline</span>
-          <div className="next-time mono">{formatIst(nextUp.at_utc!)} IST</div>
+          <div className="next-time mono">{formatShown(nextUp.at_utc!)} {zoneLabel()}</div>
           <div>
             <strong>{nextUp.hackathon_name ? `${nextUp.hackathon_name}: ` : ""}{nextUp.label}</strong>{" "}
             <span className="muted">{countdown(nextUp.at_utc!)}</span>
@@ -310,7 +356,12 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
         </section>
       )}
 
-      <HackathonCards hackathons={view.hackathons} deadlines={view.deadlines} onOpen={setOpenId} />
+      <HackathonCards
+        hackathons={view.hackathons}
+        deadlines={view.deadlines}
+        onOpen={setOpenId}
+        readinessOf={(h) => readiness(h, view.deadlines)}
+      />
 
       {viewMode === "week" && <WeekView deadlines={view.deadlines} onOpen={setOpenId} />}
 
@@ -336,7 +387,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
         )}
         <div className="side">
           <ChangeFeed changes={view.changes ?? []} onOpen={setOpenId} />
-          <ClashList clashes={view.clashes} />
+          <ClashList clashes={clashes} />
           {editable && (
             <PersonalForm
               onAdd={async (input) => {

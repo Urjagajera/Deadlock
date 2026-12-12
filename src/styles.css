@@ -313,6 +313,15 @@ button.theme-toggle.landing-theme { background: var(--surface); color: var(--ink
 .year-tile:first-child .muted { color: inherit; opacity: 0.7; }
 .year-num { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
 
+/* readiness, zone picker */
+.readiness { font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
+.readiness.r-behind { color: var(--high); opacity: 1; font-weight: 600; }
+.readiness.r-submitted { opacity: 1; }
+.progress.r-behind span { background: var(--high); }
+.zone-picker { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.zone-picker select { background: transparent; color: inherit; border: none; padding: 0; font: inherit; cursor: pointer; max-width: 11rem; text-overflow: ellipsis; }
+.zone-picker select option { color: var(--ink); background: var(--surface); }
+
 .privacy { max-width: 760px; margin: 1.5rem auto 0; line-height: 1.55; text-align: center; }
 
 .page.narrow { max-width: 640px; margin: 0 auto; padding: 3rem 1.25rem; }

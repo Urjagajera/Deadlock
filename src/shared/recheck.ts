@@ -1,4 +1,4 @@
-import { formatAsWritten, formatIst } from "./time.ts";
+import { formatAsWritten, formatShown, zoneLabel } from "./time.ts";
 
 /* ---------- fingerprint ---------- */
 
@@ -72,7 +72,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const keyOf = (d: { kind: string; label: string }) => `${d.kind}:${norm(d.label)}`;
 
 function when(d: { at_utc: string | null; local_datetime: string }): string {
-  return d.at_utc ? `${formatIst(d.at_utc)} IST` : `${formatAsWritten(d.local_datetime)} (zone unknown)`;
+  return d.at_utc ? `${formatShown(d.at_utc)} ${zoneLabel()}` : `${formatAsWritten(d.local_datetime)} (zone unknown)`;
 }
 
 function sameTime(a: OldDate, b: NewDate): boolean {

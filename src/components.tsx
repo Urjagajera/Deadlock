@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { formatAsWritten, formatIst, formatIstDay, isNightIst, istDayKey } from "./shared/time.ts";
+import { formatAsWritten, formatShown, formatDay, isNight, dayKey, zoneLabel } from "./shared/time.ts";
 import { STATUSES, type Clash, type Deadline, type Hackathon, type Status } from "./shared/types.ts";
+import type { Readiness } from "./shared/readiness.ts";
 
 export const ZONES = [
   ["Asia/Kolkata", "IST"],
@@ -127,13 +128,13 @@ function DeadlineRow({
   const known = d.at_utc !== null;
   const past = known && Date.parse(d.at_utc!) < Date.now();
   const inactive = d.hackathon_status === "dropped" || d.hackathon_status === "submitted";
-  const night = known && isNightIst(d.at_utc!);
+  const night = known && isNight(d.at_utc!);
 
   return (
     <li className={`row kind-${d.kind} ${past ? "past" : ""} ${inactive ? "inactive" : ""}`}>
       <div className="when">
         <div className="time mono">
-          {known ? formatIst(d.at_utc!).split(", ")[1] : formatAsWritten(d.local_datetime).split(", ")[1]}
+          {known ? formatShown(d.at_utc!).split(", ")[1] : formatAsWritten(d.local_datetime).split(", ")[1]}
         </div>
         {known && !past && <div className="countdown">{countdown(d.at_utc!)}</div>}
       </div>
@@ -195,11 +196,11 @@ export function Timeline(props: {
   const past = props.deadlines.filter(isPast);
   const shown = showPast ? props.deadlines : props.deadlines.filter((d) => !isPast(d));
 
-  // Group by IST day; zone-unknown dates group by the day as written.
+  // Group by day in the shown zone; zone-unknown dates group by the day as written.
   const groups: { key: string; label: string; items: Deadline[] }[] = [];
   for (const d of shown) {
-    const key = d.at_utc ? istDayKey(d.at_utc) : d.local_datetime.slice(0, 10);
-    const label = d.at_utc ? formatIstDay(d.at_utc) : formatAsWritten(d.local_datetime).split(", ")[0];
+    const key = d.at_utc ? dayKey(d.at_utc) : d.local_datetime.slice(0, 10);
+    const label = d.at_utc ? formatDay(d.at_utc) : formatAsWritten(d.local_datetime).split(", ")[0];
     const last = groups[groups.length - 1];
     if (last?.key === key) last.items.push(d);
     else groups.push({ key, label, items: [d] });
@@ -209,7 +210,7 @@ export function Timeline(props: {
     <section className="card timeline">
       <div className="card-head">
         <h2>Timeline</h2>
-        <span className="muted small">All times in IST</span>
+        <span className="muted small">All times in {zoneLabel()}</span>
       </div>
       {past.length > 0 && (
         <button className="link small" onClick={() => setShowPast(!showPast)}>
@@ -294,10 +295,12 @@ export function HackathonCards({
   hackathons,
   deadlines,
   onOpen,
+  readinessOf,
 }: {
   hackathons: Hackathon[];
   deadlines: Deadline[];
   onOpen: (id: string) => void;
+  readinessOf: (h: Hackathon) => Readiness;
 }) {
   if (!hackathons.length) return null;
   return (
@@ -305,6 +308,7 @@ export function HackathonCards({
       {hackathons.map((h) => {
         const next = nextDeadline(h, deadlines);
         const done = h.checklist.filter((c) => c.done).length;
+        const ready = readinessOf(h);
         return (
           <button key={h.id} className={`hack-card status-${h.status}`} onClick={() => onOpen(h.id)}>
             <div className="hack-card-top">
@@ -322,13 +326,14 @@ export function HackathonCards({
             </div>
             <div className="hack-card-name">{h.name}</div>
             <div className="muted small">
-              {next ? `${next.label}: ${formatIst(next.at_utc!)} IST` : "No upcoming deadline"}
+              {next ? `${next.label}: ${formatShown(next.at_utc!)} ${zoneLabel()}` : "No upcoming deadline"}
             </div>
             {h.checklist.length > 0 && (
-              <div className="progress">
+              <div className={`progress r-${ready.state}`}>
                 <span style={{ width: `${(done / h.checklist.length) * 100}%` }} />
               </div>
             )}
+            <div className={`readiness r-${ready.state}`}>{ready.label}</div>
           </button>
         );
       })}
