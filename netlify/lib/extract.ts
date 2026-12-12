@@ -52,6 +52,14 @@ export async function extractHackathon(
     }
     if (err instanceof Anthropic.APIError) {
       console.error("Anthropic API error", err.status, err.message);
+      // 401/403: the AI itself isn't reachable (e.g. Netlify blocks AI Gateway
+      // in local dev on the free plan). That's not the page's fault, so say so.
+      if (err.status === 401 || err.status === 403) {
+        throw new HttpError(
+          503,
+          "The AI isn't available here right now, so the page wasn't read. If you're running Deadlock locally, the AI only works on the live site.",
+        );
+      }
       throw new HttpError(502, "The AI couldn't read that page. Try again, or paste the text.");
     }
     console.error("Extraction parse error", err);
