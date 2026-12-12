@@ -12,10 +12,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
+    "@fontsource-variable/outfit": "^5.3.1",
     "@netlify/database": "latest",
     "@netlify/functions": "latest",
-    "date-fns-tz": "^3.2.0",
     "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
     "react": "^19",
     "react-dom": "^19",
     "react-router-dom": "^7",

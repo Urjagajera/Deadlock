@@ -6,6 +6,12 @@
     <meta name="description" content="Paste any hackathon link and see every deadline in IST, with clashes flagged before they lock you in." />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏳</text></svg>" />
     <title>Deadlock</title>
+    <script>
+      // Apply a saved dark choice before first paint; light is the default.
+      try {
+        if (localStorage.getItem("deadlock.theme") === "dark") document.documentElement.dataset.theme = "dark";
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

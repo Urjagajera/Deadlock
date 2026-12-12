@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Landing } from "./pages/Landing.tsx";
 import { BoardPage } from "./pages/BoardPage.tsx";
+import "@fontsource-variable/outfit";
 import "./styles.css";
 
 function NotFound() {

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, savedBoard } from "../api.ts";
 import { formatIst } from "../shared/time.ts";
+import { ThemeToggle } from "../ThemeToggle.tsx";
+import { WeekView } from "../WeekView.tsx";
 import { ClashList, countdown, HackathonCards, HackathonPanel, PersonalForm, Timeline } from "../components.tsx";
 import type { BoardView, Deadline, Status } from "../shared/types.ts";
 
@@ -85,6 +87,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [viewMode, setViewMode] = useState<"week" | "list">("week");
   const autoAdded = useRef(false);
 
   useEffect(() => {
@@ -150,48 +153,104 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
     void add({ url });
   }, [params, editable, view, add, setParams]);
 
+  const sidebar = (
+    <aside className="sidebar">
+      <Link to="/" className="logo">
+        Dead<span>lock</span>
+      </Link>
+      <div className="side-group">Board</div>
+      <button className={`side-link ${viewMode === "week" ? "active" : ""}`} onClick={() => setViewMode("week")}>
+        <span className="ico">▦</span> <span>Week</span>
+      </button>
+      <button className={`side-link ${viewMode === "list" ? "active" : ""}`} onClick={() => setViewMode("list")}>
+        <span className="ico">☰</span> <span>All deadlines</span>
+      </button>
+      <a className="side-link" href="#clashes">
+        <span className="ico">⚠</span> <span>Clashes</span>
+      </a>
+      {editable && (
+        <a className="side-link" href="#personal">
+          <span className="ico">＋</span> <span>My commitments</span>
+        </a>
+      )}
+      <div className="side-group">Tools</div>
+      {editable && view && (
+        <button
+          className="side-link"
+          onClick={() => {
+            navigator.clipboard.writeText(`${location.origin}/s/${view.board.share_slug}`);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }}
+        >
+          <span className="ico">⇪</span> <span>{copied ? "Link copied" : "Copy share link"}</span>
+        </button>
+      )}
+      <Link className="side-link" to="/s/demo">
+        <span className="ico">◎</span> <span>Demo board</span>
+      </Link>
+      <div className="spacer" />
+      <ThemeToggle className="side-link" />
+      <Link className="side-link" to="/">
+        <span className="ico">⌂</span> <span className="txt-hide">Home</span>
+      </Link>
+    </aside>
+  );
+
   if (loadError) {
     return (
-      <main className="page narrow">
-        <h1>Board not found</h1>
-        <p className="muted">{loadError}</p>
-        <Link to="/">Back to Deadlock</Link>
-      </main>
+      <div className="shell">
+        {sidebar}
+        <main className="main">
+          <h1>Board not found</h1>
+          <p className="muted">{loadError}</p>
+          <Link to="/">Back to Deadlock</Link>
+        </main>
+      </div>
     );
   }
-  if (!view) return <main className="page narrow muted">Loading board…</main>;
+  if (!view) {
+    return (
+      <div className="shell">
+        {sidebar}
+        <main className="main muted">Loading board…</main>
+      </div>
+    );
+  }
 
   const open = view.hackathons.find((h) => h.id === openId);
-  const shareUrl = `${location.origin}/s/${view.board.share_slug}`;
   const nextUp = view.deadlines.find(
     (d) => d.at_utc && Date.parse(d.at_utc) > Date.now() && d.hackathon_status !== "dropped" && d.hackathon_status !== "submitted",
   );
 
   return (
-    <main className="page">
-      <header className="board-head">
-        <Link to="/" className="wordmark small">
-          Dead<span>lock</span>
-        </Link>
-        <div className="board-title">
-          <h1>{view.board.title}</h1>
-          {!editable && <span className="badge">Read-only</span>}
+    <div className="shell">
+      {sidebar}
+      <main className="main">
+      {editable && (
+        <div className="topbar">
+          <AddBox onAdd={add} paused={paused} />
         </div>
-        {editable && (
-          <button
-            className="ghost"
-            onClick={() => {
-              navigator.clipboard.writeText(shareUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-          >
-            {copied ? "Copied" : "Copy share link"}
-          </button>
-        )}
-      </header>
+      )}
 
-      {editable && <AddBox onAdd={add} paused={paused} />}
+      <div className="page-title">
+        <div>
+          <span className="eyebrow">
+            {view.board.title}
+            {!editable && " · read-only"}
+          </span>
+          <h1>Stay ahead of every deadline</h1>
+        </div>
+        <div className="pills" role="group" aria-label="View">
+          <button aria-pressed={viewMode === "week"} onClick={() => setViewMode("week")}>
+            Week
+          </button>
+          <button aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
+            List
+          </button>
+        </div>
+      </div>
+
       {extracting && (
         <div className="card loading" role="status">
           <span className="spinner" /> {LOADING_LINES[lineIdx]}
@@ -217,16 +276,28 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
 
       <HackathonCards hackathons={view.hackathons} deadlines={view.deadlines} onOpen={setOpenId} />
 
+      {viewMode === "week" && <WeekView deadlines={view.deadlines} onOpen={setOpenId} />}
+
       <div className="board-grid">
-        <Timeline
-          deadlines={view.deadlines}
-          editable={editable}
-          onOpen={setOpenId}
-          onSave={async (d: Deadline, local, tz) => {
-            await run(() => api.patchDeadline(boardId!, d.id, { local_datetime: local, timezone: tz }));
-          }}
-          onDelete={(d) => void run(() => api.deleteDeadline(boardId!, d.id))}
-        />
+        {viewMode === "list" ? (
+          <Timeline
+            deadlines={view.deadlines}
+            editable={editable}
+            onOpen={setOpenId}
+            onSave={async (d: Deadline, local, tz) => {
+              await run(() => api.patchDeadline(boardId!, d.id, { local_datetime: local, timezone: tz }));
+            }}
+            onDelete={(d) => void run(() => api.deleteDeadline(boardId!, d.id))}
+          />
+        ) : (
+          <div className="card">
+            <h2>{editable ? "Fix a date or remove a commitment" : "Where each date came from"}</h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              Switch to <button className="link" onClick={() => setViewMode("list")}>List</button> to see the exact
+              words each date came from{editable ? " and fix any the AI got wrong" : ""}.
+            </p>
+          </div>
+        )}
         <div className="side">
           <ClashList clashes={view.clashes} />
           {editable && (
@@ -261,6 +332,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
           }}
         />
       )}
-    </main>
+      </main>
+    </div>
   );
 }

@@ -38,14 +38,14 @@ export function countdown(atUtc: string, now = Date.now()): string {
 export function ClashList({ clashes }: { clashes: Clash[] }) {
   if (!clashes.length) {
     return (
-      <section className="card clashes">
+      <section className="card clashes" id="clashes">
         <h2>Clashes</h2>
         <p className="muted">No clashes. Every deadline has room to breathe.</p>
       </section>
     );
   }
   return (
-    <section className="card clashes">
+    <section className="card clashes" id="clashes">
       <h2>
         Clashes <span className="count">{clashes.length}</span>
       </h2>
@@ -256,7 +256,7 @@ export function PersonalForm({
   }
 
   return (
-    <section className="card">
+    <section className="card" id="personal">
       <h2>Add my own commitment</h2>
       <form className="personal" onSubmit={submit}>
         <input placeholder="e.g. SSIP proposal due" value={label} onChange={(e) => setLabel(e.target.value)} required />
