@@ -276,6 +276,7 @@ button.danger { background: transparent; border-color: var(--high); color: var(-
 
 .theme-toggle { background: var(--surface); border: 1px solid var(--line); }
 .landing-theme { position: fixed; top: 1.75rem; right: 1.75rem; z-index: 5; }
+button.theme-toggle.landing-theme { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
 /* what changed, re-check, year card */
 .changes ul { list-style: none; margin: 0; padding: 0; }
