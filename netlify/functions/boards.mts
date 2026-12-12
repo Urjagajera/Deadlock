@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { boardById, loadBoard } from "../lib/board.ts";
+import { boardForEdit, loadBoard } from "../lib/board.ts";
 import { q } from "../lib/db.ts";
 import { handle, HttpError, json, randomSlug, uuid } from "../lib/http.ts";
 
@@ -14,7 +14,7 @@ export default handle(async (req, ctx) => {
     return json(rows[0], 201);
   }
   if (req.method === "GET" && ctx.params.id) {
-    const board = await boardById(uuid(ctx.params.id, "board id"));
+    const board = await boardForEdit(ctx, uuid(ctx.params.id, "board id"));
     return json(await loadBoard(board, true));
   }
   throw new HttpError(405, "Method not allowed");

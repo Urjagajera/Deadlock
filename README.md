@@ -29,6 +29,19 @@ netlify dev
 
 AI Gateway only switches on after the first production deploy (`netlify deploy --prod`).
 
+## Accounts
+
+Accounts are optional. Anyone can start a guest board, whose link is its edit key. Signing up (email and
+password) moves the guest board on that device into the account. From then on the board opens and saves
+only with that account's sign-in, on any device.
+
+- Passwords are hashed with scrypt (Node's built-in crypto), each with its own salt.
+- Sessions are random tokens in an HttpOnly, Secure, SameSite=Lax cookie. Only a SHA-256 hash of the token
+  is stored, in `sessions`.
+- Failed sign-ins and new sign-ups are rate-limited per hashed IP (`auth_attempts`).
+- Changing the password signs out every other device. Deleting the account removes its boards.
+- There is no email password reset, because that would need a paid email service.
+
 ## Configuration
 
 Every tunable value is in [netlify/lib/config.ts](netlify/lib/config.ts). Each is read from the
@@ -47,6 +60,10 @@ then the built-in default.
 | `cache_hours` | `24` | Reuse a saved result for the same URL |
 | `page_max_chars` / `page_min_chars` | `20000` / `500` | Page text sent to the model / too short to read |
 | `fetch_timeout_ms` / `fetch_max_bytes` / `fetch_max_redirects` | `10000` / `2000000` / `3` | Page fetch limits |
+| `session_days` | `30` | How long a sign-in lasts |
+| `password_min_length` | `8` | Shortest allowed password |
+| `login_max_failures` / `login_window_minutes` | `10` / `15` | Failed sign-ins per IP before a pause |
+| `signup_per_ip_daily` | `5` | New accounts per IP per day |
 | `recheck_enabled` | `true` | Re-check saved hackathon pages automatically (scheduled every 6 hours) |
 | `recheck_hours` | `24` | How old a page check must be before it is re-checked |
 | `recheck_batch` | `6` | Most pages per scheduled run |

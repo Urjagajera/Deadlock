@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import * as z from "zod/v4";
 import { STATUSES } from "../../src/shared/types.ts";
-import { boardById, loadBoard } from "../lib/board.ts";
+import { boardForEdit, loadBoard } from "../lib/board.ts";
 import { q } from "../lib/db.ts";
 import { body, boardIdFrom, handle, HttpError, json, uuid } from "../lib/http.ts";
 
@@ -21,7 +21,7 @@ const Patch = z
 export default handle(async (req, ctx) => {
   const boardId = boardIdFrom(req);
   const id = uuid(ctx.params.id, "hackathon id");
-  const board = await boardById(boardId);
+  const board = await boardForEdit(ctx, boardId);
 
   if (req.method === "PATCH") {
     const patch = await body(req, Patch);

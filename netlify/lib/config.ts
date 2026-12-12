@@ -23,6 +23,11 @@ const DEFAULTS = {
   recheck_enabled: "true", // daily automatic re-check of saved hackathon pages
   recheck_hours: "24", // re-check a page once it is this old
   recheck_batch: "6", // most pages per scheduled run (a run must finish in ~30s)
+  session_days: "30", // how long a sign-in lasts
+  password_min_length: "8",
+  login_max_failures: "10", // failed sign-ins per IP within the window
+  login_window_minutes: "15",
+  signup_per_ip_daily: "5",
 } as const;
 
 export type ConfigKey = keyof typeof DEFAULTS;

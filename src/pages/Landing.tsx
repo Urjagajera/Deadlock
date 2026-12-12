@@ -2,13 +2,15 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, savedBoard } from "../api.ts";
 import { ThemeToggle } from "../ThemeToggle.tsx";
+import { useMe } from "../auth.tsx";
 
 export function Landing() {
   const navigate = useNavigate();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const existing = savedBoard.get();
+  const me = useMe();
+  const existing = me?.boardId ?? savedBoard.get();
 
   async function start(e: FormEvent) {
     e.preventDefault();
@@ -27,7 +29,23 @@ export function Landing() {
 
   return (
     <div className="landing-wrap">
-      <ThemeToggle className="ghost small theme-toggle landing-theme" />
+      <div className="landing-top">
+        {me?.user ? (
+          <Link className="pill-link" to="/account">
+            {me.user.email}
+          </Link>
+        ) : (
+          <>
+            <Link className="pill-link" to="/signin">
+              Sign in
+            </Link>
+            <Link className="pill-link solid" to="/signup">
+              Create account
+            </Link>
+          </>
+        )}
+        <ThemeToggle className="ghost small theme-toggle" />
+      </div>
 
       <section className="landing-hero">
         <p className="eyebrow">Hackathon deadline radar</p>
@@ -57,7 +75,8 @@ export function Landing() {
         </div>
 
         <p className="foot">
-          No sign-in: your board's link is its key, so keep it private. Share the read-only link instead.
+          No account needed: a guest board's link is its key, so keep it private. Create an account to lock your
+          board to your sign-in and open it on any device.
         </p>
       </section>
 
@@ -86,10 +105,13 @@ export function Landing() {
 export function PrivacyNote() {
   return (
     <p className="privacy muted small">
-      <strong>Privacy:</strong> no sign-up and no names or emails. We store the hackathon links you add and what's
-      read from them, your board's dates and checklists, and a salted hash of your IP address (only to cap usage
-      at a few page reads a day). Pages are read by Claude through Netlify AI Gateway. Anyone with your board link
-      can edit it, and anyone with the share link can view it. Saved pages are re-checked daily for changes.
+      <strong>Privacy:</strong> accounts are optional. We store the hackathon links you add and what's read from
+      them, your board's dates and checklists, and a salted hash of your IP address (only to cap usage and stop
+      password guessing). If you create an account we also store your email and a scrypt hash of your password
+      (never the password itself), plus a sign-in cookie; your email isn't shared or used for anything else, and
+      you can delete the account any time. Pages are read by Claude through Netlify AI Gateway. A guest board
+      can be edited by anyone with its link; an account board only by you. Anyone with the share link can view a
+      board. Saved pages are re-checked daily for changes.
     </p>
   );
 }

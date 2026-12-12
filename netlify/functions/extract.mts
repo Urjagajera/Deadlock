@@ -1,7 +1,7 @@
 import type { Config as FnConfig } from "@netlify/functions";
 import * as z from "zod/v4";
 import { Extracted, type ExtractedHackathon } from "../../src/shared/extractSchema.ts";
-import { boardById, loadBoard, saveHackathon } from "../lib/board.ts";
+import { boardForEdit, loadBoard, saveHackathon } from "../lib/board.ts";
 import { getConfig, num } from "../lib/config.ts";
 import { q } from "../lib/db.ts";
 import { extractHackathon } from "../lib/extract.ts";
@@ -29,7 +29,7 @@ async function cached(url: string, hours: number): Promise<ExtractedHackathon | 
 export default handle(async (req, ctx) => {
   if (req.method !== "POST") throw new HttpError(405, "Method not allowed");
   const boardId = boardIdFrom(req);
-  const board = await boardById(boardId);
+  const board = await boardForEdit(ctx, boardId);
   const input = await body(req, Input);
   const config = await getConfig();
   const maxChars = num(config, "page_max_chars");

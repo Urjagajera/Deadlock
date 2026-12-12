@@ -1,5 +1,5 @@
 import type { Config as FnConfig } from "@netlify/functions";
-import { boardById, loadBoard } from "../lib/board.ts";
+import { boardForEdit, loadBoard } from "../lib/board.ts";
 import { getConfig } from "../lib/config.ts";
 import { q } from "../lib/db.ts";
 import { boardIdFrom, handle, HttpError, ipHash, json, uuid } from "../lib/http.ts";
@@ -10,7 +10,7 @@ import { recheckHackathon } from "../lib/recheck.ts";
 export default handle(async (req, ctx) => {
   if (req.method !== "POST") throw new HttpError(405, "Method not allowed");
   const boardId = boardIdFrom(req);
-  const board = await boardById(boardId);
+  const board = await boardForEdit(ctx, boardId);
   const id = uuid(ctx.params.id, "hackathon id");
 
   const rows = await q(

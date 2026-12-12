@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
 import * as z from "zod/v4";
-import { boardById, loadBoard } from "../lib/board.ts";
+import { boardForEdit, loadBoard } from "../lib/board.ts";
 import { q } from "../lib/db.ts";
 import { body, boardIdFrom, handle, HttpError, json, uuid } from "../lib/http.ts";
 
@@ -12,7 +12,7 @@ const Patch = z.object({ done: z.boolean() });
 // DELETE /api/checklist/:id  (X-Board-Id)
 export default handle(async (req, ctx) => {
   const boardId = boardIdFrom(req);
-  const board = await boardById(boardId);
+  const board = await boardForEdit(ctx, boardId);
 
   if (req.method === "POST" && !ctx.params.id) {
     const input = await body(req, Create);

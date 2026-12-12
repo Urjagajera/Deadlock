@@ -278,6 +278,29 @@ button.danger { background: transparent; border-color: var(--high); color: var(-
 .landing-theme { position: fixed; top: 1.75rem; right: 1.75rem; z-index: 5; }
 button.theme-toggle.landing-theme { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
+/* accounts */
+.landing-top { position: fixed; top: 1.75rem; right: 1.75rem; z-index: 5; display: flex; gap: 0.4rem; align-items: center; }
+.landing-top button.theme-toggle { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.pill-link { display: inline-block; padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 0.82rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); text-decoration: none; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill-link.solid { background: var(--pink); color: var(--on-pastel); border-color: transparent; font-weight: 500; }
+.pill-link:hover { border-color: var(--ink); }
+.auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 5rem 1.25rem 2rem; }
+.auth-card { width: min(420px, 100%); background: var(--surface); border-radius: var(--radius); padding: 1.75rem 1.6rem; display: grid; gap: 0.75rem; box-shadow: 0 1px 0 var(--line); }
+.auth-card h1 { margin: 0.25rem 0 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+.auth-card .logo.dark { color: var(--ink); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+.auth-card .logo.dark span { color: color-mix(in srgb, var(--pink) 55%, var(--ink)); }
+.auth-form { display: grid; gap: 0.7rem; margin-top: 0.4rem; }
+.auth-form label { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+.auth-form input { width: 100%; }
+.auth-form > button:not(.danger) { background: var(--ink); color: var(--bg); font-weight: 500; }
+.auth-form h3 { margin: 0.75rem 0 0; font-size: 1rem; }
+.auth-form button.danger { margin-top: 0; }
+.danger-zone { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.auth-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+@media (max-width: 820px) {
+  .landing-top { position: static; justify-content: flex-end; flex-wrap: wrap; grid-column: 1 / -1; }
+}
+
 /* what changed, re-check, year card */
 .changes ul { list-style: none; margin: 0; padding: 0; }
 .changes li { display: grid; grid-template-columns: 0.6rem 1fr; gap: 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface); border-radius: var(--radius-sm); margin-bottom: 0.45rem; }

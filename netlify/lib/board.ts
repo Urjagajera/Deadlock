@@ -2,6 +2,8 @@ import { findClashes } from "../../src/shared/clashes.ts";
 import type { ExtractedHackathon } from "../../src/shared/extractSchema.ts";
 import { LOCAL_DATETIME_RE, normalizeZone, toUtc } from "../../src/shared/time.ts";
 import type { BoardView, Change, ChecklistItem, Deadline, Hackathon } from "../../src/shared/types.ts";
+import type { Context } from "@netlify/functions";
+import { sessionUser } from "./auth.ts";
 import { q, tx } from "./db.ts";
 import { HttpError } from "./http.ts";
 
@@ -17,10 +19,28 @@ export async function boardBySlug(slug: string): Promise<BoardRow> {
   return rows[0];
 }
 
-export async function boardById(id: string): Promise<BoardRow> {
-  const rows = await q<BoardRow>("SELECT id, share_slug, title FROM boards WHERE id = $1", [id]);
+export async function boardById(id: string): Promise<BoardRow & { user_id: string | null }> {
+  const rows = await q<BoardRow & { user_id: string | null }>(
+    "SELECT id, share_slug, title, user_id FROM boards WHERE id = $1",
+    [id],
+  );
   if (!rows[0]) throw new HttpError(404, "Board not found");
   return rows[0];
+}
+
+/**
+ * The board, if this request may open and edit it. A guest board (no owner)
+ * opens with its link, as before. A board that belongs to an account also
+ * needs that account's session, so a leaked link alone can't edit it.
+ */
+export async function boardForEdit(ctx: Context, id: string): Promise<BoardRow> {
+  const board = await boardById(id);
+  if (board.user_id) {
+    const user = await sessionUser(ctx);
+    if (!user) throw new HttpError(401, "This board belongs to an account. Sign in to open it.", { signIn: true });
+    if (user.id !== board.user_id) throw new HttpError(403, "This board belongs to a different account.");
+  }
+  return board;
 }
 
 function iso(v: unknown): string | null {

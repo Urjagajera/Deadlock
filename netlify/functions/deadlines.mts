@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import * as z from "zod/v4";
 import { LOCAL_DATETIME_RE, normalizeZone, toUtc } from "../../src/shared/time.ts";
-import { boardById, loadBoard } from "../lib/board.ts";
+import { boardForEdit, loadBoard } from "../lib/board.ts";
 import { q } from "../lib/db.ts";
 import { body, boardIdFrom, handle, HttpError, json, uuid } from "../lib/http.ts";
 
@@ -31,7 +31,7 @@ function zoneOrFail(tz: string | null): string | null {
 // DELETE /api/deadlines/:id  (X-Board-Id)
 export default handle(async (req, ctx) => {
   const boardId = boardIdFrom(req);
-  const board = await boardById(boardId);
+  const board = await boardForEdit(ctx, boardId);
 
   if (req.method === "POST" && !ctx.params.id) {
     const input = await body(req, Create);

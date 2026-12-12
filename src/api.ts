@@ -6,6 +6,7 @@ export class ApiError extends Error {
     public status: number,
     public needText = false,
     public paused = false,
+    public signIn = false,
   ) {
     super(message);
   }
@@ -22,7 +23,13 @@ async function call<T>(path: string, init: RequestInit & { boardId?: string } = 
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status, !!data.needText, !!data.paused);
+    throw new ApiError(
+      data.error ?? `Request failed (${res.status})`,
+      res.status,
+      !!data.needText,
+      !!data.paused,
+      !!data.signIn,
+    );
   }
   return data as T;
 }
@@ -68,10 +75,27 @@ export const api = {
     call<BoardView>(`/api/checklist/${id}`, send("PATCH", boardId, { done })),
   deleteChecklist: (boardId: string, id: string) =>
     call<BoardView>(`/api/checklist/${id}`, send("DELETE", boardId)),
+
+  me: () => call<Me>("/api/auth/me"),
+  signup: (email: string, password: string, boardId?: string) =>
+    call<Me>("/api/auth/signup", { method: "POST", body: JSON.stringify({ email, password, boardId }) }),
+  login: (email: string, password: string, boardId?: string) =>
+    call<Me>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password, boardId }) }),
+  logout: () => call<{ ok: true }>("/api/auth/logout", { method: "POST" }),
+  changePassword: (current: string, next: string) =>
+    call<{ ok: true }>("/api/auth/password", { method: "POST", body: JSON.stringify({ current, next }) }),
+  deleteAccount: (password: string) =>
+    call<{ ok: true }>("/api/auth/me", { method: "DELETE", body: JSON.stringify({ password }) }),
 };
+
+export interface Me {
+  user: { email: string } | null;
+  boardId: string | null;
+}
 
 const KEY = "deadlock.boardId";
 export const savedBoard = {
   get: () => localStorage.getItem(KEY),
   set: (id: string) => localStorage.setItem(KEY, id),
+  clear: () => localStorage.removeItem(KEY),
 };

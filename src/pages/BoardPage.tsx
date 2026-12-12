@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, savedBoard } from "../api.ts";
 import { formatIst } from "../shared/time.ts";
 import { ThemeToggle } from "../ThemeToggle.tsx";
+import { useMe } from "../auth.tsx";
 import { WeekView } from "../WeekView.tsx";
 import { ChangeFeed, downloadIcs, YearCard } from "../extras.tsx";
 import { PrivacyNote } from "./Landing.tsx";
@@ -91,6 +92,8 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<"week" | "list">("week");
   const autoAdded = useRef(false);
+  const [needSignIn, setNeedSignIn] = useState(false);
+  const me = useMe();
 
   useEffect(() => {
     setView(null);
@@ -100,7 +103,10 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
         setView(v);
         if (editable) savedBoard.set(boardId!);
       })
-      .catch((e: Error) => setLoadError(e.message));
+      .catch((e: ApiError) => {
+        setNeedSignIn(!!e.signIn);
+        setLoadError(e.message);
+      });
     if (editable) api.status().then((s) => setPaused(s.extractionPaused)).catch(() => {});
   }, [boardId, slug, editable]);
 
@@ -203,6 +209,17 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
         <span className="ico">◎</span> <span>Demo board</span>
       </Link>
       <div className="spacer" />
+      {me?.user ? (
+        <Link className="side-link" to="/account" title={me.user.email}>
+          <span className="ico">◉</span> <span className="txt-hide">Account</span>
+        </Link>
+      ) : (
+        me && (
+          <Link className="side-link" to={`/signin?next=${encodeURIComponent(location.pathname)}`}>
+            <span className="ico">→</span> <span className="txt-hide">Sign in</span>
+          </Link>
+        )
+      )}
       <ThemeToggle className="side-link" />
       <Link className="side-link" to="/">
         <span className="ico">⌂</span> <span className="txt-hide">Home</span>
@@ -215,9 +232,15 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
       <div className="shell">
         {sidebar}
         <main className="main">
-          <h1>Board not found</h1>
+          <h1>{needSignIn ? "Sign in to open this board" : "Board not found"}</h1>
           <p className="muted">{loadError}</p>
-          <Link to="/">Back to Deadlock</Link>
+          {needSignIn ? (
+            <Link className="pill-link solid" to={`/signin?next=${encodeURIComponent(location.pathname)}`}>
+              Sign in
+            </Link>
+          ) : (
+            <Link to="/">Back to Deadlock</Link>
+          )}
         </main>
       </div>
     );
