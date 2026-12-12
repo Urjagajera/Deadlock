@@ -78,6 +78,18 @@ export function Landing() {
           <p>Built from what the rules say you have to submit, so nothing is missing at 1 AM.</p>
         </div>
       </section>
+      <PrivacyNote />
     </div>
+  );
+}
+
+export function PrivacyNote() {
+  return (
+    <p className="privacy muted small">
+      <strong>Privacy:</strong> no sign-up and no names or emails. We store the hackathon links you add and what's
+      read from them, your board's dates and checklists, and a salted hash of your IP address (only to cap usage
+      at a few page reads a day). Pages are read by Claude through Netlify AI Gateway. Anyone with your board link
+      can edit it, and anyone with the share link can view it. Saved pages are re-checked daily for changes.
+    </p>
   );
 }

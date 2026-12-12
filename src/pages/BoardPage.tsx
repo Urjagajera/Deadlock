@@ -4,6 +4,8 @@ import { api, ApiError, savedBoard } from "../api.ts";
 import { formatIst } from "../shared/time.ts";
 import { ThemeToggle } from "../ThemeToggle.tsx";
 import { WeekView } from "../WeekView.tsx";
+import { ChangeFeed, downloadIcs, YearCard } from "../extras.tsx";
+import { PrivacyNote } from "./Landing.tsx";
 import { ClashList, countdown, HackathonCards, HackathonPanel, PersonalForm, Timeline } from "../components.tsx";
 import type { BoardView, Deadline, Status } from "../shared/types.ts";
 
@@ -186,6 +188,17 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
           <span className="ico">⇪</span> <span>{copied ? "Link copied" : "Copy share link"}</span>
         </button>
       )}
+      {view && (
+        <button
+          className="side-link"
+          onClick={() => {
+            const n = downloadIcs(view.deadlines, `Deadlock: ${view.board.title}`);
+            if (!n) setError("No dates with a known time zone to export yet.");
+          }}
+        >
+          <span className="ico">⇩</span> <span>Add to calendar (.ics)</span>
+        </button>
+      )}
       <Link className="side-link" to="/s/demo">
         <span className="ico">◎</span> <span>Demo board</span>
       </Link>
@@ -299,6 +312,7 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
           </div>
         )}
         <div className="side">
+          <ChangeFeed changes={view.changes ?? []} onOpen={setOpenId} />
           <ClashList clashes={view.clashes} />
           {editable && (
             <PersonalForm
@@ -307,6 +321,11 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
               }}
             />
           )}
+          <YearCard hackathons={view.hackathons} deadlines={view.deadlines} />
+          <details className="card small">
+            <summary>Privacy</summary>
+            <PrivacyNote />
+          </details>
           {!editable && (
             <p className="muted small">
               Want your own? <Link to="/">Start a board</Link>.
@@ -329,6 +348,17 @@ export function BoardPage({ mode }: { mode: "edit" | "share" }) {
           onDelete={() => {
             setOpenId(null);
             void run(() => api.deleteHackathon(boardId!, open.id));
+          }}
+          onRecheck={async () => {
+            try {
+              const res = await api.recheck(boardId!, open.id);
+              setView(res.view);
+              if (res.result.status === "changed") return `Updated: ${res.result.notes?.length ?? 0} change(s). See "What changed".`;
+              if (res.result.status === "skipped") return res.result.reason ?? "Skipped.";
+              return "No changes on the page.";
+            } catch (e) {
+              return (e as Error).message;
+            }
           }}
         />
       )}

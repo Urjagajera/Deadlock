@@ -1,7 +1,7 @@
 import { findClashes } from "../../src/shared/clashes.ts";
 import type { ExtractedHackathon } from "../../src/shared/extractSchema.ts";
 import { LOCAL_DATETIME_RE, normalizeZone, toUtc } from "../../src/shared/time.ts";
-import type { BoardView, ChecklistItem, Deadline, Hackathon } from "../../src/shared/types.ts";
+import type { BoardView, Change, ChecklistItem, Deadline, Hackathon } from "../../src/shared/types.ts";
 import { q, tx } from "./db.ts";
 import { HttpError } from "./http.ts";
 
@@ -34,10 +34,10 @@ function sortKey(d: Deadline): number {
 
 /** Full board: hackathons with checklists, deadlines sorted by time, and clashes. */
 export async function loadBoard(board: BoardRow, includeId: boolean): Promise<BoardView> {
-  const [hackRows, deadlineRows, checklistRows] = await Promise.all([
+  const [hackRows, deadlineRows, checklistRows, changeRows] = await Promise.all([
     q(
       `SELECT id, source_url, name, organizer, source_timezone, team_size_max, eligibility,
-              prizes, status, created_at
+              prizes, status, created_at, last_checked_at, last_changed_at
        FROM hackathons WHERE board_id = $1 ORDER BY created_at`,
       [board.id],
     ),
@@ -54,6 +54,13 @@ export async function loadBoard(board: BoardRow, includeId: boolean): Promise<Bo
        WHERE h.board_id = $1 ORDER BY c.position, c.text`,
       [board.id],
     ),
+    q(
+      `SELECT c.id, c.hackathon_id, h.name AS hackathon_name, c.summary, c.created_at
+       FROM changes c LEFT JOIN hackathons h ON h.id = c.hackathon_id
+       WHERE c.board_id = $1 AND c.created_at > NOW() - INTERVAL '30 days'
+       ORDER BY c.created_at DESC LIMIT 30`,
+      [board.id],
+    ),
   ]);
 
   const deadlines: Deadline[] = deadlineRows
@@ -63,8 +70,11 @@ export async function loadBoard(board: BoardRow, includeId: boolean): Promise<Bo
   const hackathons: Hackathon[] = hackRows.map((h) => ({
     ...h,
     created_at: iso(h.created_at)!,
+    last_checked_at: iso(h.last_checked_at),
+    last_changed_at: iso(h.last_changed_at),
     checklist: checklistRows.filter((c) => c.hackathon_id === h.id),
   }));
+  const changes: Change[] = changeRows.map((c) => ({ ...c, created_at: iso(c.created_at)! }));
 
   return {
     board: includeId
@@ -73,6 +83,7 @@ export async function loadBoard(board: BoardRow, includeId: boolean): Promise<Bo
     hackathons,
     deadlines,
     clashes: findClashes(deadlines),
+    changes,
   };
 }
 
@@ -81,6 +92,7 @@ export async function saveHackathon(
   boardId: string,
   sourceUrl: string | null,
   ex: ExtractedHackathon,
+  pageFingerprint: string | null = null,
 ): Promise<string> {
   const pageZone = normalizeZone(ex.timezone);
   const teamSize =
@@ -92,8 +104,9 @@ export async function saveHackathon(
     const { rows } = await c.query(
       `INSERT INTO hackathons
          (board_id, source_url, name, organizer, source_timezone, team_size_max,
-          eligibility, prizes, extracted)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+          eligibility, prizes, extracted, page_fingerprint, last_checked_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $10::text IS NULL THEN NULL ELSE NOW() END)
+       RETURNING id`,
       [
         boardId,
         sourceUrl,
@@ -104,6 +117,7 @@ export async function saveHackathon(
         ex.eligibility,
         ex.prizes,
         JSON.stringify(ex),
+        pageFingerprint,
       ],
     );
     const hackathonId: string = rows[0].id;

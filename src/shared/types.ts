@@ -47,7 +47,17 @@ export interface Hackathon {
   prizes: string | null;
   status: Status;
   created_at: string;
+  last_checked_at: string | null;
+  last_changed_at: string | null;
   checklist: ChecklistItem[];
+}
+
+export interface Change {
+  id: string;
+  hackathon_id: string | null;
+  hackathon_name: string | null;
+  summary: string;
+  created_at: string;
 }
 
 export type Severity = "high" | "medium" | "low";
@@ -67,4 +77,5 @@ export interface BoardView {
   hackathons: Hackathon[];
   deadlines: Deadline[];
   clashes: Clash[];
+  changes: Change[];
 }

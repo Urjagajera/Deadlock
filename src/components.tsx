@@ -26,6 +26,7 @@ const KIND_LABEL: Record<string, string> = {
 export function countdown(atUtc: string, now = Date.now()): string {
   const ms = Date.parse(atUtc) - now;
   const abs = Math.abs(ms);
+  if (abs < 60_000) return ms >= 0 ? "in under a minute" : "just now";
   const days = Math.floor(abs / 86_400_000);
   const hours = Math.floor((abs % 86_400_000) / 3_600_000);
   const mins = Math.floor((abs % 3_600_000) / 60_000);
@@ -307,7 +308,12 @@ export function HackathonCards({
         return (
           <button key={h.id} className={`hack-card status-${h.status}`} onClick={() => onOpen(h.id)}>
             <div className="hack-card-top">
-              <span className={`status-pill s-${h.status}`}>{h.status}</span>
+              <span>
+                <span className={`status-pill s-${h.status}`}>{h.status}</span>{" "}
+                {h.last_changed_at && Date.now() - Date.parse(h.last_changed_at) < 3 * 86_400_000 && (
+                  <span className="status-pill updated">Updated</span>
+                )}
+              </span>
               {h.checklist.length > 0 && (
                 <span className="muted small">
                   {done}/{h.checklist.length} done
@@ -339,6 +345,7 @@ export function HackathonPanel({
   onAddItem,
   onDeleteItem,
   onDelete,
+  onRecheck,
 }: {
   h: Hackathon;
   editable: boolean;
@@ -348,8 +355,11 @@ export function HackathonPanel({
   onAddItem: (text: string) => Promise<void>;
   onDeleteItem: (id: string) => void;
   onDelete: () => void;
+  onRecheck: () => Promise<string>;
 }) {
   const [item, setItem] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [checkMsg, setCheckMsg] = useState<string | null>(null);
   const facts: [string, string | number | null][] = [
     ["Organizer", h.organizer],
     ["Max team size", h.team_size_max],
@@ -388,6 +398,30 @@ export function HackathonPanel({
             </div>
           ))}
         </dl>
+
+        {h.source_url && (
+          <div className="recheck">
+            <div className="small muted">
+              {h.last_checked_at ? `Page checked ${countdown(h.last_checked_at)}` : "Not re-checked yet"}
+              {" · re-checked daily"}
+            </div>
+            {editable && (
+              <button
+                className="ghost small"
+                disabled={checking}
+                onClick={async () => {
+                  setChecking(true);
+                  setCheckMsg(null);
+                  setCheckMsg(await onRecheck());
+                  setChecking(false);
+                }}
+              >
+                {checking ? "Checking the page…" : "Re-check now"}
+              </button>
+            )}
+            {checkMsg && <div className="small">{checkMsg}</div>}
+          </div>
+        )}
 
         <h3>Submission checklist</h3>
         {!h.checklist.length && <p className="muted small">The page didn't list what to submit.</p>}

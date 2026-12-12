@@ -52,6 +52,7 @@ export default handle(async (req, ctx) => {
       `UPDATE deadlines
        SET local_datetime = $3, timezone = $4, at_utc = $5,
            label = COALESCE($6, label),
+           edited = TRUE,
            confidence = CASE WHEN $4::text IS NULL THEN 'low' ELSE 'high' END
        WHERE id = $1 AND board_id = $2 RETURNING id`,
       [id, boardId, input.local_datetime, zone, toUtc(input.local_datetime, zone), input.label ?? null],

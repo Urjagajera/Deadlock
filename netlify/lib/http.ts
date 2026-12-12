@@ -23,7 +23,8 @@ export function handle(fn: (req: Request, ctx: Context) => Promise<Response>) {
       return await fn(req, ctx);
     } catch (err) {
       if (err instanceof HttpError) return json({ error: err.message, ...err.extra }, err.status);
-      console.error(err);
+      // Plain text, so it shows up in Netlify's function logs.
+      console.error(err instanceof Error ? `${err.name}: ${err.message}\n${err.stack ?? ""}` : String(err));
       return json({ error: "Something went wrong on our side. Try again." }, 500);
     }
   };

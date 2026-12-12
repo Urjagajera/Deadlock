@@ -44,6 +44,11 @@ export const api = {
 
   patchHackathon: (boardId: string, id: string, patch: Record<string, unknown>) =>
     call<BoardView>(`/api/hackathons/${id}`, send("PATCH", boardId, patch)),
+  recheck: (boardId: string, id: string) =>
+    call<{ result: { status: "unchanged" | "changed" | "skipped"; notes?: string[]; reason?: string }; view: BoardView }>(
+      `/api/hackathons/${id}/recheck`,
+      send("POST", boardId),
+    ),
   deleteHackathon: (boardId: string, id: string) =>
     call<BoardView>(`/api/hackathons/${id}`, send("DELETE", boardId)),
 

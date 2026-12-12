@@ -20,6 +20,9 @@ const DEFAULTS = {
   fetch_timeout_ms: "10000",
   fetch_max_bytes: "2000000",
   fetch_max_redirects: "3",
+  recheck_enabled: "true", // daily automatic re-check of saved hackathon pages
+  recheck_hours: "24", // re-check a page once it is this old
+  recheck_batch: "6", // most pages per scheduled run (a run must finish in ~30s)
 } as const;
 
 export type ConfigKey = keyof typeof DEFAULTS;

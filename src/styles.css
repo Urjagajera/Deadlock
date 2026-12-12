@@ -277,6 +277,20 @@ button.danger { background: transparent; border-color: var(--high); color: var(-
 .theme-toggle { background: var(--surface); border: 1px solid var(--line); }
 .landing-theme { position: fixed; top: 1.75rem; right: 1.75rem; z-index: 5; }
 
+/* what changed, re-check, year card */
+.changes ul { list-style: none; margin: 0; padding: 0; }
+.changes li { display: grid; grid-template-columns: 0.6rem 1fr; gap: 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface); border-radius: var(--radius-sm); margin-bottom: 0.45rem; }
+.change-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--pink); margin-top: 0.4rem; }
+.status-pill.updated { background: var(--pink); }
+.recheck { display: grid; gap: 0.4rem; justify-items: start; margin-top: 1rem; padding: 0.75rem 0.9rem; background: var(--card); border-radius: var(--radius-sm); }
+.year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 0.45rem; }
+.year-tile { background: var(--surface); border-radius: var(--radius-sm); padding: 0.6rem 0.7rem; }
+.year-tile:first-child { background: var(--yellow); color: var(--on-pastel); }
+.year-tile:first-child .muted { color: inherit; opacity: 0.7; }
+.year-num { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+
+.privacy { max-width: 760px; margin: 1.5rem auto 0; line-height: 1.55; text-align: center; }
+
 .page.narrow { max-width: 640px; margin: 0 auto; padding: 3rem 1.25rem; }
 
 /* ---------- small screens ---------- */

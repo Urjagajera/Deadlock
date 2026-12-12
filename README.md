@@ -47,6 +47,13 @@ then the built-in default.
 | `cache_hours` | `24` | Reuse a saved result for the same URL |
 | `page_max_chars` / `page_min_chars` | `20000` / `500` | Page text sent to the model / too short to read |
 | `fetch_timeout_ms` / `fetch_max_bytes` / `fetch_max_redirects` | `10000` / `2000000` / `3` | Page fetch limits |
+| `recheck_enabled` | `true` | Re-check saved hackathon pages automatically (scheduled every 6 hours) |
+| `recheck_hours` | `24` | How old a page check must be before it is re-checked |
+| `recheck_batch` | `6` | Most pages per scheduled run |
+
+Re-checks fetch the page and compare a fingerprint of its date and rule lines. The AI is called only when
+those lines changed, and those calls count against the same daily and monthly caps. Dates you fixed by hand
+are never overwritten; the change shows up in "What changed" instead.
 
 ```sql
 -- set or change a value
