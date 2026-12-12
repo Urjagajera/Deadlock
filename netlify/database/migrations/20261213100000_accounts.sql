@@ -20,6 +20,7 @@ CREATE TABLE auth_attempts (
   id BIGSERIAL PRIMARY KEY,
   ip_hash TEXT NOT NULL,
   kind TEXT NOT NULL,                    -- 'login' or 'signup'
+  email TEXT,                            -- the email tried, lower-cased (login limits are per email)
   ok BOOLEAN NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

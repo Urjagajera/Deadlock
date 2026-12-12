@@ -62,8 +62,9 @@ then the built-in default.
 | `fetch_timeout_ms` / `fetch_max_bytes` / `fetch_max_redirects` | `10000` / `2000000` / `3` | Page fetch limits |
 | `session_days` | `30` | How long a sign-in lasts |
 | `password_min_length` | `8` | Shortest allowed password |
-| `login_max_failures` / `login_window_minutes` | `10` / `15` | Failed sign-ins per IP before a pause |
-| `signup_per_ip_daily` | `5` | New accounts per IP per day |
+| `login_max_failures` / `login_window_minutes` | `10` / `15` | Wrong passwords for one email (from one IP) before a pause |
+| `login_max_failures_ip` | `100` | Wrong passwords from one IP across all emails before a pause |
+| `signup_per_ip_daily` | `50` | New accounts per IP per day (generous, since campus Wi-Fi shares one IP) |
 | `recheck_enabled` | `true` | Re-check saved hackathon pages automatically (scheduled every 6 hours) |
 | `recheck_hours` | `24` | How old a page check must be before it is re-checked |
 | `recheck_batch` | `6` | Most pages per scheduled run |

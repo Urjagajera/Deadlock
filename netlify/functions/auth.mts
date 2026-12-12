@@ -84,7 +84,7 @@ export default handle(async (req, ctx) => {
       [input.email, hash],
     );
     if (!rows[0]) throw new HttpError(409, "An account with that email already exists. Sign in instead.");
-    await logAttempt("signup", ip, true);
+    await logAttempt("signup", ip, true, input.email);
     const boardId = await boardFor(rows[0].id, input.boardId);
     await createSession(ctx, rows[0].id, config);
     return json({ user: { email: input.email }, boardId }, 201);
@@ -92,7 +92,7 @@ export default handle(async (req, ctx) => {
 
   if (action === "login" && req.method === "POST") {
     const input = await body(req, Credentials);
-    await assertAuthAllowed("login", ip, config);
+    await assertAuthAllowed("login", ip, config, input.email);
     const rows = await q<{ id: string; password_hash: string }>(
       "SELECT id, password_hash FROM users WHERE email = $1",
       [input.email],
@@ -101,7 +101,7 @@ export default handle(async (req, ctx) => {
     const ok = rows[0]
       ? await verifyPassword(input.password, rows[0].password_hash)
       : (await hashPassword(input.password), false);
-    await logAttempt("login", ip, ok);
+    await logAttempt("login", ip, ok, input.email);
     if (!ok) throw new HttpError(401, "Wrong email or password.");
     const boardId = await boardFor(rows[0].id, input.boardId);
     await createSession(ctx, rows[0].id, config);

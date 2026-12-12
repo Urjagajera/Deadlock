@@ -25,9 +25,12 @@ const DEFAULTS = {
   recheck_batch: "6", // most pages per scheduled run (a run must finish in ~30s)
   session_days: "30", // how long a sign-in lasts
   password_min_length: "8",
-  login_max_failures: "10", // failed sign-ins per IP within the window
+  // Many people can share one IP (college or office Wi-Fi), so limits are
+  // per email where possible and generous per IP.
+  login_max_failures: "10", // wrong passwords for one email from one IP, within the window
+  login_max_failures_ip: "100", // wrong passwords from one IP across all emails, within the window
   login_window_minutes: "15",
-  signup_per_ip_daily: "5",
+  signup_per_ip_daily: "50",
 } as const;
 
 export type ConfigKey = keyof typeof DEFAULTS;

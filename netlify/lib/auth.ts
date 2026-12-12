@@ -91,14 +91,23 @@ export async function requireUser(ctx: Context): Promise<User> {
 
 /* ---------- rate limits ---------- */
 
-export async function assertAuthAllowed(kind: "login" | "signup", ip: string, config: Config): Promise<void> {
+export async function assertAuthAllowed(
+  kind: "login" | "signup",
+  ip: string,
+  config: Config,
+  email?: string,
+): Promise<void> {
   if (kind === "login") {
-    const [r] = await q<{ n: string }>(
-      `SELECT COUNT(*) AS n FROM auth_attempts
+    const [r] = await q<{ for_email: string; for_ip: string }>(
+      `SELECT COUNT(*) FILTER (WHERE email = $3) AS for_email, COUNT(*) AS for_ip
+       FROM auth_attempts
        WHERE ip_hash = $1 AND kind = 'login' AND NOT ok AND created_at > NOW() - make_interval(mins => $2)`,
-      [ip, num(config, "login_window_minutes")],
+      [ip, num(config, "login_window_minutes"), email ?? ""],
     );
-    if (Number(r.n) >= num(config, "login_max_failures")) {
+    if (
+      Number(r.for_email) >= num(config, "login_max_failures") ||
+      Number(r.for_ip) >= num(config, "login_max_failures_ip")
+    ) {
       throw new HttpError(429, "Too many wrong attempts. Wait a few minutes and try again.");
     }
   } else {
@@ -113,6 +122,6 @@ export async function assertAuthAllowed(kind: "login" | "signup", ip: string, co
   }
 }
 
-export async function logAttempt(kind: "login" | "signup", ip: string, ok: boolean): Promise<void> {
-  await q("INSERT INTO auth_attempts (ip_hash, kind, ok) VALUES ($1, $2, $3)", [ip, kind, ok]);
+export async function logAttempt(kind: "login" | "signup", ip: string, ok: boolean, email?: string): Promise<void> {
+  await q("INSERT INTO auth_attempts (ip_hash, kind, ok, email) VALUES ($1, $2, $3, $4)", [ip, kind, ok, email ?? null]);
 }
